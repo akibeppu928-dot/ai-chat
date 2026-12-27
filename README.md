@@ -24,6 +24,7 @@ Next.js / Tailwind CSS / Claude API(公式SDK `@anthropic-ai/sdk`)
     npm run dev
     node --test lib/chat.test.ts
 
+公開デモ: https://ai-chat-rho-gray.vercel.app
+
 ## 確認していないこと
-- 実際のClaude APIでの応答(偽のサーバーでの確認のみ)
 - スマホ実機、実機での日本語変換中のEnter
