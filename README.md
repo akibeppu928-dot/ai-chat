@@ -27,7 +27,5 @@ Next.js / Tailwind CSS / Claude API(公式SDK `@anthropic-ai/sdk`)
 
 公開デモ: https://ai-chat-rho-gray.vercel.app
 
-## 確認していないこと
-- 実機での日本語変換中のEnter
-
-公開版はスマホ実機でも確認しました(本人確認)。
+## スマホ実機の確認
+公開版はスマホ実機でも確認しました。日本語変換中のEnterと、返答中の上スクロールも問題ありませんでした(本人確認、2026-12-28)。
