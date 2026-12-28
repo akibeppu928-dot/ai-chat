@@ -3,6 +3,7 @@ export type Message = { role: "user" | "assistant"; content: string };
 export const LIMITS = {
   inputChars: 2000, // 1回の入力
   historyChars: 12000, // APIに送る履歴の合計
+  historyMessages: 99, // 画面から送る件数の上限(サーバーは100件まで受け付ける)
   maxTokens: 2000, // 1回の返答の上限(思考分を含む)
   replyChars: 20000, // 履歴に含まれる返答1件の上限
 };
@@ -26,7 +27,7 @@ export function trimHistory(messages: Message[]): Message[] {
   let start = messages.length - 1;
   for (let i = messages.length - 1; i >= 0; i--) {
     total += messages[i].content.length;
-    if (total > LIMITS.historyChars) break;
+    if (total > LIMITS.historyChars || messages.length - i > LIMITS.historyMessages) break;
     start = i;
   }
   while (messages[start].role !== "user") start++;

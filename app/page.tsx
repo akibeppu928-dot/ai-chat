@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LIMITS, shouldSend, type Message } from "@/lib/chat";
+import { LIMITS, shouldSend, trimHistory, type Message } from "@/lib/chat";
 
 export default function Page() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -10,11 +10,26 @@ export default function Page() {
   const [reply, setReply] = useState<string | null>(null); // 表示中の返答
   const [status, setStatus] = useState("");
   const abort = useRef<AbortController | null>(null);
-  const bottom = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
+  const follow = useRef(true); // 一番下を見ているときだけ自動で追いかける
+  const lastTop = useRef(0);
   const busy = reply !== null;
 
+  // 上へ動かしたら追いかけるのをやめ、一番下の近くに戻ったら再開する。
+  function track(el: HTMLDivElement) {
+    const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
+    if (el.scrollTop < lastTop.current && gap > 1) follow.current = false;
+    else if (gap < 40) follow.current = true;
+    lastTop.current = el.scrollTop;
+  }
+
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: "nearest" });
+    const el = log.current;
+    if (!el) return;
+    // scrollイベントより先に文字が増えることがあるので、動かす前にも確かめる
+    if (el.scrollTop < lastTop.current) track(el);
+    if (follow.current) el.scrollTop = el.scrollHeight;
+    lastTop.current = el.scrollTop;
   }, [messages, reply, status]);
 
   async function submit() {
@@ -25,6 +40,8 @@ export default function Page() {
     setInput("");
     setReply("");
     setStatus("");
+    follow.current = true;
+    lastTop.current = 0;
 
     const controller = new AbortController();
     abort.current = controller;
@@ -43,7 +60,7 @@ export default function Page() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history, passcode }),
+        body: JSON.stringify({ messages: trimHistory(history), passcode }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
@@ -122,7 +139,11 @@ export default function Page() {
         />
       </label>
 
-      <div className="flex-1 space-y-3 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3">
+      <div
+        ref={log}
+        onScroll={(e) => track(e.currentTarget)}
+        className="flex-1 space-y-3 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3"
+      >
         {shownMessages.length === 0 && !busy && (
           <p className="text-sm text-slate-500">
             質問を入力してください。会話はページを再読み込みすると消えます。個人情報は入力しないでください。
@@ -141,7 +162,6 @@ export default function Page() {
           </div>
         ))}
         {reply === "" && <p className="text-sm text-slate-500">考えています…</p>}
-        <div ref={bottom} />
       </div>
 
       <p role="status" className="text-sm text-red-700 empty:hidden">{status}</p>

@@ -32,3 +32,13 @@ test("Enterで送信、Shift+Enterと変換中は送らない", () => {
   assert.equal(key({ keyCode: 229 }), false);
   assert.equal(key({ key: "a" }), false);
 });
+test("往復が多くても、サーバーが受け付ける件数に絞る", () => {
+  const many: Message[] = [];
+  for (let i = 0; i < 60; i++) many.push(u(`質問${i}`), a(`返答${i}`));
+  many.push(u("最後"));
+  const out = trimHistory(many);
+  assert.ok(out.length <= LIMITS.historyMessages);
+  assert.equal(out[0].role, "user");
+  assert.deepEqual(out.at(-1), u("最後"));
+  assert.notEqual(parseMessages(out), null);
+});
